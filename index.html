@@ -316,6 +316,16 @@ nav{min-width:0}
 </div>
 
 <dialog id="dlg" aria-labelledby="dt2"><div class="dh"><svg class="ic2" id="di" aria-hidden="true"></svg><h2 id="dt2"></h2><button class="dx" id="dxb" aria-label="إغلاق"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div><div class="db" id="dc"></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Supabase public client configuration (publishable key is safe to expose in browser).
+window.SUPABASE_URL = 'https://ywghfhqxiecqyiolfcda.supabase.co';
+window.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vh1_UQV6pQRtSyxXWBG9KA_s8Qz_LNh';
+window.supabaseClient = window.supabase.createClient(
+  window.SUPABASE_URL,
+  window.SUPABASE_PUBLISHABLE_KEY
+);
+</script>
 <script>
 (function(){
 var $=function(q){return document.querySelector(q)},dlg=$('#dlg'),dc=$('#dc'),dt=$('#dt2'),di=$('#di');

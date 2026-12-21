@@ -332,7 +332,19 @@ var $=function(q){return document.querySelector(q)},dlg=$('#dlg'),dc=$('#dc'),dt
 if(typeof dlg.showModal!=='function'){dlg.showModal=function(){dlg.setAttribute('open','');dlg.style.cssText='position:fixed;inset:0;margin:auto;z-index:100;display:block;height:fit-content;box-shadow:0 0 0 100vmax rgba(10,25,50,.55),0 20px 60px rgba(10,30,60,.35)'};dlg.close=function(){dlg.removeAttribute('open');dlg.style.cssText=''}}
 document.addEventListener('keydown',function(e){if(e.key=='Escape'&&dlg.hasAttribute('open'))dlg.close()});
 function R(){try{return JSON.parse(localStorage.getItem('mol_reqs')||'[]')}catch(e){return window.__r||[]}}
-function W(x){var a=R();a.push(x);window.__r=a;try{localStorage.setItem('mol_reqs',JSON.stringify(a))}catch(e){}} /* اربط هذه الدالة بالخادم عند توفره */
+async function W(x){
+  if(!window.supabaseClient) throw new Error('تعذر الاتصال بقاعدة البيانات');
+  var result = await window.supabaseClient.rpc('create_portal_request', {
+    p_request_code: x.ref,
+    p_service_key: x.ref.split('-')[0].toLowerCase(),
+    p_service_title: x.s,
+    p_applicant_data: x.v || {}
+  });
+  if(result.error) throw new Error(result.error.message || 'تعذر حفظ الطلب في قاعدة البيانات');
+  var a=R();a.push(x);window.__r=a;
+  try{localStorage.setItem('mol_reqs',JSON.stringify(a))}catch(e){}
+  return result.data;
+}
 function rn(){return Math.floor(100000+Math.random()*900000)}
 function tmr(){var d=new Date();d.setDate(d.getDate()+1);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 var G=['القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية','الدقهلية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','شمال سيناء','جنوب سيناء','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح'],E=['ثانوية عامة','دبلوم','بكالوريوس','دراسات عليا'],
@@ -361,11 +373,11 @@ function seeker(k,t){t=t||'jobs';var o={};J.forEach(function(j){o[j[2]]=1});retu
 function support(){return '<details><summary>كيف أحجز موعداً؟</summary><p>من أيقونة «حجز المواعيد» عبّئ بياناتك واختر المحافظة والتاريخ والوقت.</p></details><details><summary>كيف أتابع حالة طلبي؟</summary><p>من «الاستعلام عن الطلبات» أدخل رقم الطلب الذي ظهر لك بعد الإرسال.</p></details><details><summary>كيف أحدّث بياناتي؟</summary><p>من أيقونة «تحديث البيانات» أدخل رقم الجواز وبياناتك الجديدة.</p></details><h3 class="sh">أرسل لنا رسالة</h3>'+form('support')}
 function open(k,t){var x=SV[k];if(!x)return;dt.textContent=x.t;di.innerHTML='<use href="#'+x.i+'"/>';dc.innerHTML=(x.r||form)(k,t);if(!dlg.hasAttribute('open'))dlg.showModal();dc.scrollTop=0}
 document.addEventListener('click',function(e){var a=e.target.closest('[data-svc]');if(a){e.preventDefault();open(a.dataset.svc,a.dataset.tab);return}
- var b=e.target.closest('[data-ap]');if(b){var r='JB-'+rn();W({ref:r,s:'تقديم على وظيفة: '+J[b.dataset.ap][0],t:Date.now(),v:{}});b.outerHTML='<span class="st">تم التقديم · '+r+'</span>';return}
+ var b=e.target.closest('[data-ap]');if(b){var btn=b, r='JB-'+rn(), x={ref:r,s:'تقديم على وظيفة: '+J[b.dataset.ap][0],t:Date.now(),v:{}};btn.disabled=true;W(x).then(function(){btn.outerHTML='<span class="st">تم التقديم · '+r+'</span>'}).catch(function(err){btn.disabled=false;alert(err.message)});return}
  if(e.target.closest('[data-close]'))dlg.close();if(e.target.closest('[data-en]'))$('#en').textContent='النسخة الإنجليزية قيد الإعداد حالياً.'});
 document.addEventListener('keydown',function(e){if((e.key=='Enter'||e.key==' ')&&e.target.matches('[role=button][data-svc]')){e.preventDefault();e.target.click()}});
 dc.addEventListener('input',function(e){if(e.target.matches('[data-q],[data-c]'))$('#jl').innerHTML=jl($('[data-q]').value.trim(),$('[data-c]').value)});
-dc.addEventListener('submit',function(e){e.preventDefault();var fm=e.target,k=fm.dataset.k,x=SV[k],ok=1,v={};
+dc.addEventListener('submit',async function(e){e.preventDefault();var fm=e.target,k=fm.dataset.k,x=SV[k],ok=1,v={};
  x.f.forEach(function(f){var q=fm.elements[f[0]].value.trim(),m='';v[f[0]]=q;
   if(!q&&!f[6])m='هذا الحقل مطلوب';else if(q&&f[4]&&!new RegExp(f[4]).test(q))m=f[5];
   else if(f[2]=='date'&&q){var d=new Date(q+'T00:00');if(d<=new Date()||d.getDay()>4)m='اختر يوماً قادماً من الأحد إلى الخميس'}
@@ -373,7 +385,10 @@ dc.addEventListener('submit',function(e){e.preventDefault();var fm=e.target,k=fm
  if(!ok)return;
  if(k=='contract'){var c=CT.filter(function(r){return r.n==v.cn&&r.id==v.pp.toUpperCase()})[0];$('#tr').innerHTML=c?ctr(c):'<p class="e" style="margin-top:12px">لا يوجد عقد مطابق للبيانات المدخلة.</p>';return}
  if(k=='track'){var u=v.q.toUpperCase(),m=R().filter(function(r){return r.ref==u||(r.v&&r.v.pp&&r.v.pp.toUpperCase()==u)});$('#tr').innerHTML=m.length?m.map(function(r){return '<div class="job"><div><b>'+r.s+'</b><br><small>'+r.ref+' · '+new Date(r.t).toLocaleDateString('ar-EG')+'</small></div><span class="st">'+(Date.now()-r.t<12e4?'تم الاستلام':'قيد المراجعة')+'</span></div>'}).join(''):'<p class="e" style="margin-top:12px">لا توجد طلبات مطابقة.</p>';return}
- var ref=x.p+'-'+rn();W({ref:ref,s:x.t,t:Date.now(),v:v});
+ var ref=x.p+'-'+rn();
+ var submitBtn=fm.querySelector('button[type="submit"]');submitBtn.disabled=true;submitBtn.textContent='جارٍ حفظ الطلب…';
+ try{await W({ref:ref,s:x.t,t:Date.now(),v:v});}
+ catch(err){submitBtn.disabled=false;submitBtn.textContent=x.b||'إرسال الطلب';var msg=document.createElement('p');msg.className='e';msg.style.marginTop='12px';msg.textContent=err.message+' — لم يتم تسجيل الطلب.';fm.appendChild(msg);return}
  dc.innerHTML='<div class="ok"><p>'+x.d+'</p><p>رقم الطلب</p><b>'+ref+'</b><p>احتفظ به للاستعلام عن حالة الطلب.</p></div><p style="text-align:center;margin-top:14px"><button class="bt s" data-svc="track">الاستعلام عن الطلب</button></p>'});
 $('#dxb').onclick=function(){dlg.close()};
 dlg.addEventListener('click',function(e){if(e.target==dlg)dlg.close()});
